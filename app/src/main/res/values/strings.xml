@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">Odak</string>
+    <string name="app_tagline">Reklamsız ve ücretsiz odaklanma alanın</string>
+    <string name="badge_ad_free">Ücretsiz &amp; Reklamsız</string>
+    <string name="sign_in_google">Google ile Giriş Yap</string>
+    <string name="sign_out">Çıkış Yap</string>
+    <string name="nav_focus">Odak</string>
+    <string name="nav_tasks">Görevler</string>
+    <string name="nav_calendar">Takvim</string>
+    <string name="nav_stats">İstatistik</string>
+    <string name="nav_music">Müzik</string>
+    <string name="cd_settings">Ayarlar ve Hesap</string>
+    <string name="cd_play_pause">Başlat veya Duraklat</string>
+    <string name="cd_reset_timer">Sayacı Sıfırla</string>
+    <string name="cd_skip_mode">Sonraki Aşamaya Geç</string>
+    <string name="cd_add_task">Yeni Görev Ekle</string>
+    <string name="cd_log_session">Manuel Çalışma Ekle</string>
+    <string name="cd_hero_sanctuary">Kar yağışı altında atkı ve kulaklıkla ders çalışan sevimli penguen illüstrasyonu</string>
+    <string name="cd_music_cover">Ortam sesi kapak görseli</string>
+    <string name="cd_delete">Sil</string>
+    <string name="cd_edit">Düzenle</string>
+    <string name="cd_close">Kapat</string>
+    <string name="cd_prev_month">Önceki Ay</string>
+    <string name="cd_next_month">Sonraki Ay</string>
+    <string name="error_generic">Bir hata oluştu. Lütfen tekrar deneyin.</string>
+</resources>

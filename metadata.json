@@ -1,0 +1,6 @@
+{
+  "name": "Odak",
+  "description": "Reklamsız ve ücretsiz ders çalışma uygulaması: Pomodoro sayacı, yapılacaklar listesi, çalışma takvimi, gelişim istatistikleri ve odaklanma müzikleri.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

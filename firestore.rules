@@ -1,0 +1,211 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.focusMinutes is int && data.focusMinutes >= 5 && data.focusMinutes <= 120 &&
+             data.shortBreakMinutes is int && data.shortBreakMinutes >= 1 && data.shortBreakMinutes <= 30 &&
+             data.longBreakMinutes is int && data.longBreakMinutes >= 5 && data.longBreakMinutes <= 60 &&
+             data.dailyGoalMinutes is int && data.dailyGoalMinutes >= 15 && data.dailyGoalMinutes <= 720 &&
+             data.darkMode is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudyTask(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.subject is string && data.subject.size() <= 40 &&
+             data.targetPomodoros is int && data.targetPomodoros >= 1 && data.targetPomodoros <= 20 &&
+             data.completedPomodoros is int && data.completedPomodoros >= 0 && data.completedPomodoros <= 50 &&
+             data.completed is bool &&
+             data.priority in ['LOW', 'MEDIUM', 'HIGH'] &&
+             (!('dueDateKey' in data) || (data.dueDateKey is string && data.dueDateKey.size() == 10 && data.dueDateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudySession(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 40 &&
+             (!('taskId' in data) || (data.taskId is string && data.taskId.size() >= 1 && data.taskId.size() <= 128 && data.taskId.matches('^[a-zA-Z0-9_\\-]+$'))) &&
+             (!('taskTitle' in data) || (data.taskTitle is string && data.taskTitle.size() <= 120)) &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 240 &&
+             data.mode in ['FOCUS', 'SHORT_BREAK', 'LONG_BREAK'] &&
+             data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+             data.weekKey is string && data.weekKey.size() == 8 && data.weekKey.matches('^[0-9]{4}-W[0-9]{2}$') &&
+             data.monthKey is string && data.monthKey.size() == 7 && data.monthKey.matches('^[0-9]{4}-[0-9]{2}$') &&
+             data.hourOfDay is int && data.hourOfDay >= 0 && data.hourOfDay <= 23 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 240)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId}/profile/{docId} {
+      allow get: if isOwner(userId) && isValidId(docId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(docId) &&
+                       docId == 'settings' &&
+                       incoming().keys().hasAll(['userId', 'focusMinutes', 'shortBreakMinutes', 'longBreakMinutes', 'dailyGoalMinutes', 'darkMode', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'focusMinutes', 'shortBreakMinutes', 'longBreakMinutes', 'dailyGoalMinutes', 'darkMode', 'createdAt', 'updatedAt']) &&
+                       isValidUserSettings(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(docId) &&
+                       docId == 'settings' &&
+                       isValidUserSettings(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['focusMinutes', 'shortBreakMinutes', 'longBreakMinutes', 'dailyGoalMinutes', 'darkMode', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(docId);
+    }
+
+    match /users/{userId}/tasks/{taskId} {
+      allow get: if isOwner(userId) && isValidId(taskId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(taskId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'subject', 'targetPomodoros', 'completedPomodoros', 'completed', 'priority', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'subject', 'targetPomodoros', 'completedPomodoros', 'completed', 'priority', 'dueDateKey', 'createdAt', 'updatedAt']) &&
+                       isValidStudyTask(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(taskId) &&
+                       isValidStudyTask(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'targetPomodoros', 'completedPomodoros', 'completed', 'priority', 'dueDateKey', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(taskId);
+    }
+
+    match /users/{userId}/sessions/{sessionId} {
+      allow get: if isOwner(userId) && isValidId(sessionId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(sessionId) &&
+                       incoming().keys().hasAll(['userId', 'subject', 'durationMinutes', 'mode', 'dateKey', 'weekKey', 'monthKey', 'hourOfDay', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'subject', 'taskId', 'taskTitle', 'durationMinutes', 'mode', 'dateKey', 'weekKey', 'monthKey', 'hourOfDay', 'note', 'createdAt', 'updatedAt']) &&
+                       isValidStudySession(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(sessionId) &&
+                       isValidStudySession(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['subject', 'durationMinutes', 'note', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(sessionId);
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidStudyGoal(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.category in ['DERS', 'KISISEL', 'SAGLIK', 'ALISKANLIK', 'DIGER'] &&
+             data.period in ['DAILY', 'WEEKLY', 'MONTHLY', 'LONG_TERM'] &&
+             data.targetValue is int && data.targetValue >= 1 && data.targetValue <= 10000 &&
+             data.currentValue is int && data.currentValue >= 0 && data.currentValue <= 10000 &&
+             data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 24 &&
+             data.completed is bool &&
+             (!('dueDateKey' in data) || isValidDateKey(data.dueDateKey)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidJournalEntry(data, userId, dateKey) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.dateKey == dateKey &&
+             isValidDateKey(data.dateKey) &&
+             data.mood in ['GREAT', 'GOOD', 'OKAY', 'TIRED', 'TOUGH'] &&
+             data.tags is list && data.tags.size() <= 8 &&
+             data.note is string && data.note.size() <= 1500 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId}/goals/{goalId} {
+      allow get: if isOwner(userId) && isValidId(goalId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(goalId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'category', 'period', 'targetValue', 'currentValue', 'unit', 'completed', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'category', 'period', 'targetValue', 'currentValue', 'unit', 'completed', 'dueDateKey', 'createdAt', 'updatedAt']) &&
+                       isValidStudyGoal(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(goalId) &&
+                       isValidStudyGoal(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'period', 'targetValue', 'currentValue', 'unit', 'completed', 'dueDateKey', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(goalId);
+    }
+
+    match /users/{userId}/journalEntries/{dateKey} {
+      allow get: if isOwner(userId) && isValidDateKey(dateKey);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidDateKey(dateKey) &&
+                       incoming().keys().hasAll(['userId', 'dateKey', 'mood', 'tags', 'note', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'dateKey', 'mood', 'tags', 'note', 'createdAt', 'updatedAt']) &&
+                       isValidJournalEntry(incoming(), userId, dateKey);
+
+      allow update: if isOwner(userId) &&
+                       isValidDateKey(dateKey) &&
+                       isValidJournalEntry(incoming(), userId, dateKey) &&
+                       incoming().userId == existing().userId &&
+                       incoming().dateKey == existing().dateKey &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['mood', 'tags', 'note', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidDateKey(dateKey);
+    }
+  }
+}

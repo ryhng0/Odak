@@ -1,0 +1,115 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User-scoped Pomodoro and appearance preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "focusMinutes": { "type": "integer", "description": "Pomodoro focus duration in minutes (5-120)." },
+        "shortBreakMinutes": { "type": "integer", "description": "Short break duration in minutes (1-30)." },
+        "longBreakMinutes": { "type": "integer", "description": "Long break duration in minutes (5-60)." },
+        "dailyGoalMinutes": { "type": "integer", "description": "Daily study goal in minutes (15-720)." },
+        "darkMode": { "type": "boolean", "description": "Whether night library dark mode is preferred." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "focusMinutes", "shortBreakMinutes", "longBreakMinutes", "dailyGoalMinutes", "darkMode", "createdAt", "updatedAt"]
+    },
+    "StudyTask": {
+      "title": "StudyTask",
+      "description": "A user-authored study task linked to Pomodoro sessions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Task title (1-120 chars)." },
+        "subject": { "type": "string", "description": "Course or subject category (0-40 chars)." },
+        "targetPomodoros": { "type": "integer", "description": "Planned Pomodoro rounds (1-20)." },
+        "completedPomodoros": { "type": "integer", "description": "Completed Pomodoro rounds (0-50)." },
+        "completed": { "type": "boolean", "description": "Task completion status." },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"], "description": "Priority level." },
+        "dueDateKey": { "type": "string", "description": "Optional ISO date YYYY-MM-DD." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "subject", "targetPomodoros", "completedPomodoros", "completed", "priority", "createdAt", "updatedAt"]
+    },
+    "StudySession": {
+      "title": "StudySession",
+      "description": "A completed Pomodoro or manually logged study session for calendar and analytics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "subject": { "type": "string", "description": "Course or subject category (1-40 chars)." },
+        "taskId": { "type": "string", "description": "Optional linked task document ID." },
+        "taskTitle": { "type": "string", "description": "Optional snapshot of linked task title." },
+        "durationMinutes": { "type": "integer", "description": "Study session duration in minutes (1-240)." },
+        "mode": { "type": "string", "enum": ["FOCUS", "SHORT_BREAK", "LONG_BREAK"], "description": "Session type." },
+        "dateKey": { "type": "string", "description": "Local calendar date YYYY-MM-DD." },
+        "weekKey": { "type": "string", "description": "ISO week key YYYY-Www." },
+        "monthKey": { "type": "string", "description": "Local calendar month YYYY-MM." },
+        "hourOfDay": { "type": "integer", "description": "Hour session occurred (0-23)." },
+        "note": { "type": "string", "description": "Optional session note (0-240 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "subject", "durationMinutes", "mode", "dateKey", "weekKey", "monthKey", "hourOfDay", "createdAt", "updatedAt"]
+    },
+    "StudyGoal": {
+      "title": "StudyGoal",
+      "description": "A personal or study goal with measurable progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Goal title (1-120 chars)." },
+        "category": { "type": "string", "enum": ["DERS", "KISISEL", "SAGLIK", "ALISKANLIK", "DIGER"], "description": "Goal category." },
+        "period": { "type": "string", "enum": ["DAILY", "WEEKLY", "MONTHLY", "LONG_TERM"], "description": "Goal timeframe." },
+        "targetValue": { "type": "integer", "description": "Target numeric value (1-10000)." },
+        "currentValue": { "type": "integer", "description": "Current progress value (0-10000)." },
+        "unit": { "type": "string", "description": "Measurement unit (1-24 chars)." },
+        "completed": { "type": "boolean", "description": "Whether the goal is completed." },
+        "dueDateKey": { "type": "string", "description": "Optional target ISO date YYYY-MM-DD." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "title", "category", "period", "targetValue", "currentValue", "unit", "completed", "createdAt", "updatedAt"]
+    },
+    "DailyJournalEntry": {
+      "title": "DailyJournalEntry",
+      "description": "A daily emoji mood rating and personal journal reflection keyed by YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "dateKey": { "type": "string", "description": "ISO calendar date YYYY-MM-DD matching document ID." },
+        "mood": { "type": "string", "enum": ["GREAT", "GOOD", "OKAY", "TIRED", "TOUGH"], "description": "Emoji mood rating for the day." },
+        "tags": { "type": "array", "items": { "type": "string" }, "description": "Up to 8 short reflection tags." },
+        "note": { "type": "string", "description": "Daily journal reflection text (0-1500 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "dateKey", "mood", "tags", "note", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{docId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Per-user Pomodoro and appearance settings document (docId = 'settings')."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/StudyTask" },
+      "description": "Per-user study to-do list items."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/StudySession" },
+      "description": "Per-user study and Pomodoro session logs powering calendar and charts."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/StudyGoal" },
+      "description": "Per-user personal and study goals."
+    },
+    "/users/{userId}/journalEntries/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyJournalEntry" },
+      "description": "Per-user daily emoji mood rating and reflection journal entries."
+    }
+  }
+}
